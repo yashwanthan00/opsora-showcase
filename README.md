@@ -60,6 +60,45 @@ In AWS the backend uses IAM roles for service accounts and assumes a separate **
 **Infrastructure as code with cost discipline.**
 The infrastructure lives in its own Terragrunt repo with separate non-prod and prod accounts, per-developer sandboxes, remote state with locking, and a scheduled teardown so a demo environment doesn't keep billing. One command brings the whole stack up or down.
 
+## Design decisions
+
+The choices I'd defend in a design review: what I picked, what I picked it over, and what it costs.
+
+### 1. Approval is a property of the code, not the prompt
+- **Decision:** A gated tool cannot run until the user answers an explicit confirmation request with "yes". The check sits at the one place every tool call passes through. Any other message, including "no", discards the pending request, so an old "yes" can never approve a later action. Approvals expire after 5 minutes.
+- **Instead of:** telling the model in the system prompt to "always ask first". That worked in demos and failed under unusual wording.
+- **Trade-off:** The gate covers infrastructure, deployment, approval and alert-rule changes. It does not cover every action; harmless ones such as switching project or saving a runbook are left out on purpose.
+
+### 2. Shared state in Redis, with a fallback to in-process state
+- **Decision:** Conversation history, pending approvals, Stop flags, rate limits and WebSocket routing live in Redis, and a leader election makes the scheduler run on one pod only. If Redis is unset or down, each piece falls back to per-process state, so the app degrades instead of failing. A short back-off stops a dead Redis from slowing every request.
+- **Instead of:** sticky sessions at the load balancer, or running a single worker. Single worker was my interim fix on dev, but it caps scale and doesn't help multi-replica production.
+- **Trade-off:** One more dependency to run. The fallback is also a quiet failure mode, because the app can look healthy while state is no longer shared, so Redis health needs to be monitored.
+
+### 3. A tool router instead of sending all 70 tools to the model
+- **Decision:** For each query the router keeps the top 10 most relevant tools by embedding similarity, plus a small always-on set of read-only tools (pods, alerts, health, metrics, events, incidents). If embeddings are unavailable it falls back to keyword overlap, and if routing fails at all it sends the full set.
+- **Instead of:** exposing every tool schema on every call. That costs tokens, slows replies and gives the model more wrong tools to pick.
+- **Trade-off:** A bad ranking could hide the right tool. The always-on set and the fall-back-to-everything rule are there so routing can never leave the model without a way to answer. Measuring recall of the router is on the roadmap.
+
+### 4. Cheap, deterministic fast paths before the LLM
+- **Decision:** Common commands ("SLA status", "who is on call") match a pattern and call the tool directly, with no model in the loop. Everything else goes to the LLM tool loop.
+- **Instead of:** sending everything through the model. Fast paths are instant and keep working when the free LLM quota runs out.
+- **Trade-off:** The patterns need upkeep, and they must be strict enough not to hijack a real question.
+
+### 5. Every layer degrades instead of failing
+- **Decision:** LLM providers are tried in order down to a rule-based answer. Embedding providers are checked with a live test call before being trusted, so a key that is set but out of quota falls through to the next one. Memory recall falls back to keyword search when no embedder works.
+- **Instead of:** trusting that a configured key works. Several real outages looked like "the assistant says it couldn't process that", and this design turns them into slightly worse answers.
+- **Trade-off:** Quality varies with whichever layer answered, so the response should say which provider was used. That is on the roadmap.
+
+### 6. "Learning" by remembering, not by training
+- **Decision:** Resolved incidents, post-mortems and applied fixes are embedded and stored per tenant. On each LLM turn the top matches are added to the prompt. In testing, a query about a service collapsing under load recalled an earlier retry-storm incident with no words in common.
+- **Instead of:** fine-tuning a model. Recall is cheap, explainable, immediately updatable and keeps each customer's data separate.
+- **Trade-off:** Prompt space is limited, and recall quality depends on how well incidents are written up.
+
+### 7. Infrastructure in its own repo, manifests next to the code
+- **Decision:** Terraform and Terragrunt (accounts, networking, cluster, IAM) are in a separate repo with separate non-prod and prod accounts. The Kubernetes manifests stay in the app repo and ship with the code they deploy.
+- **Instead of:** one repo for everything, or a GitOps controller. Infrastructure changes rarely and needs a stricter review. App manifests change with every release.
+- **Trade-off:** Two repos to keep in step, for example when the CI trust policy in the infra repo has to match the app repo's identity. I'd adopt a GitOps controller only if the number of environments grows.
+
 ## Tech stack
 
 - **Backend:** Python, FastAPI, WebSocket, APScheduler, Pydantic, SQLite and Postgres with pgvector, Redis
@@ -72,6 +111,27 @@ The infrastructure lives in its own Terragrunt repo with separate non-prod and p
 ## Status
 
 Opsora is a working platform that I run in a non-production AWS environment and locally against demo targets, a microservices app on Kubernetes and a serverless app on Lambda. It has not been through a production rollout with real customers, and some cost figures are synthetic until a real cloud account is connected.
+
+## Roadmap
+
+What I would do next, in order. These are real gaps, not wishes.
+
+**Next: proving it works**
+- **Validate multi-replica behaviour** on a real multi-pod cluster. The Redis shared state is verified on a single-replica environment and on two local containers, and the multi-pod test is still to do.
+- **Measure, don't assert.** Offline evaluation cases with pass rates, and tool-router recall before and after changes, run in CI with results reported honestly (cases run versus cases skipped).
+- **More automated tests** for the approval gate, role checks and shared state. Coverage today is thin for a system that can change infrastructure.
+
+**Then: hardening**
+- **Credentials handling.** Encrypt stored cloud credentials at rest, mask them in API responses, and move them to a secrets manager.
+- **Role model.** Make the superadmin role part of the enforced role set, so the UI and the backend agree.
+- **Least privilege in CI.** The deploy role currently has broad cluster-admin and should be scoped down to what the pipeline needs.
+- **Highly available Redis** in production, replacing the single node.
+
+**Later: product depth**
+- **Real deploys from the approvals panel.** Approving a deploy today records the decision, and the "Deploy now" action is not yet wired to a pipeline.
+- **Real cost data.** Cost figures use synthetic data until a cloud account is connected, so connect real billing.
+- **Chat adapters.** Finish the Mattermost adapter, which is a stub, and add provider name to each answer so users know which model replied.
+- **Azure and GCP parity** for resource listing and deletion.
 
 ## Contact
 
