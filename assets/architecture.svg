@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="900" height="520" rx="14" fill="#0f1224"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#8b93c9"/>
+    </marker>
+  </defs>
+
+  <!-- clients -->
+  <rect x="30" y="40" width="190" height="110" rx="10" fill="#1b2040" stroke="#3b4380"/>
+  <text x="125" y="68" text-anchor="middle" fill="#e8ebff" font-size="15" font-weight="700">Clients</text>
+  <text x="125" y="94" text-anchor="middle" fill="#aab0e0" font-size="12">React 18 + Vite web app</text>
+  <text x="125" y="114" text-anchor="middle" fill="#aab0e0" font-size="12">Slack · Teams · Google Chat</text>
+  <text x="125" y="134" text-anchor="middle" fill="#7d84bd" font-size="11">streaming over WebSocket</text>
+
+  <!-- api -->
+  <rect x="290" y="40" width="190" height="110" rx="10" fill="#1b2040" stroke="#3b4380"/>
+  <text x="385" y="68" text-anchor="middle" fill="#e8ebff" font-size="15" font-weight="700">FastAPI backend</text>
+  <text x="385" y="94" text-anchor="middle" fill="#aab0e0" font-size="12">REST + WebSocket</text>
+  <text x="385" y="114" text-anchor="middle" fill="#aab0e0" font-size="12">JWT auth · RBAC · audit log</text>
+  <text x="385" y="134" text-anchor="middle" fill="#7d84bd" font-size="11">multi-tenant</text>
+
+  <!-- agent -->
+  <rect x="550" y="40" width="320" height="110" rx="10" fill="#241c4d" stroke="#6a55d6"/>
+  <text x="710" y="68" text-anchor="middle" fill="#efeaff" font-size="15" font-weight="700">Agent core</text>
+  <text x="710" y="92" text-anchor="middle" fill="#c9bdff" font-size="12">tool router → LLM tool-calling loop</text>
+  <text x="710" y="112" text-anchor="middle" fill="#c9bdff" font-size="12">approval gate for state-changing tools</text>
+  <text x="710" y="132" text-anchor="middle" fill="#9a8be0" font-size="11">Bedrock → Groq → OpenAI → Gemini → Ollama</text>
+
+  <line x1="220" y1="95" x2="288" y2="95" stroke="#8b93c9" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+  <line x1="480" y1="95" x2="548" y2="95" stroke="#8b93c9" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- tools -->
+  <text x="450" y="200" text-anchor="middle" fill="#8b93c9" font-size="12" letter-spacing="2">70 TOOLS ACROSS 15 PROVIDERS</text>
+  <g font-size="12" fill="#e8ebff" text-anchor="middle">
+    <rect x="30"  y="215" width="150" height="62" rx="8" fill="#16343a" stroke="#2f8f9d"/>
+    <text x="105" y="242" font-weight="700">Kubernetes</text><text x="105" y="262" fill="#9fd6de" font-size="11">pods · logs · scale</text>
+    <rect x="195" y="215" width="150" height="62" rx="8" fill="#16343a" stroke="#2f8f9d"/>
+    <text x="270" y="242" font-weight="700">Metrics</text><text x="270" y="262" fill="#9fd6de" font-size="11">Prometheus · Datadog</text>
+    <rect x="360" y="215" width="150" height="62" rx="8" fill="#16343a" stroke="#2f8f9d"/>
+    <text x="435" y="242" font-weight="700">Cloud</text><text x="435" y="262" fill="#9fd6de" font-size="11">AWS · Azure · GCP · Lambda</text>
+    <rect x="525" y="215" width="150" height="62" rx="8" fill="#16343a" stroke="#2f8f9d"/>
+    <text x="600" y="242" font-weight="700">CI/CD + IaC</text><text x="600" y="262" fill="#9fd6de" font-size="11">GitHub Actions · Terraform</text>
+    <rect x="690" y="215" width="180" height="62" rx="8" fill="#16343a" stroke="#2f8f9d"/>
+    <text x="780" y="242" font-weight="700">Data + knowledge</text><text x="780" y="262" fill="#9fd6de" font-size="11">Postgres · pgvector RAG</text>
+  </g>
+  <line x1="710" y1="150" x2="710" y2="213" stroke="#8b93c9" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- background runtime -->
+  <rect x="30" y="320" width="400" height="170" rx="10" fill="#1b2040" stroke="#3b4380"/>
+  <text x="230" y="348" text-anchor="middle" fill="#e8ebff" font-size="15" font-weight="700">Proactive runtime (no user needed)</text>
+  <g fill="#aab0e0" font-size="12">
+    <text x="55" y="378">• Scheduler: anomaly checks every 60 s</text>
+    <text x="55" y="400">• Watcher: crash loops, OOM kills, firing alerts</text>
+    <text x="55" y="422">• Incident manager: dedupe, correlate, auto-resolve</text>
+    <text x="55" y="444">• Specialist agents: Sentinel · Atlas · Aegis · Medic · Ledger</text>
+    <text x="55" y="466">• Post-mortems and runbooks generated from incidents</text>
+  </g>
+
+  <!-- redis -->
+  <rect x="470" y="320" width="400" height="170" rx="10" fill="#3a2418" stroke="#d98a4a"/>
+  <text x="670" y="348" text-anchor="middle" fill="#fff0e4" font-size="15" font-weight="700">Redis: shared runtime state</text>
+  <g fill="#f0c9a6" font-size="12">
+    <text x="495" y="378">• WebSocket delivery via pub/sub across replicas</text>
+    <text x="495" y="400">• Pending approvals and conversation state</text>
+    <text x="495" y="422">• Scheduler leader election (jobs run once)</text>
+    <text x="495" y="444">• Event bus for the agent roster</text>
+    <text x="495" y="466">• Lets several backend pods behave as one</text>
+  </g>
+  <line x1="385" y1="150" x2="385" y2="318" stroke="#8b93c9" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <line x1="430" y1="405" x2="468" y2="405" stroke="#8b93c9" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+</svg>
