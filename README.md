@@ -57,6 +57,9 @@ Providers are tried in order (Bedrock, Groq, OpenAI, Gemini, Ollama, then a rule
 **Keyless cloud access.**
 In AWS the backend uses IAM roles for service accounts and assumes a separate **read-only monitoring role** to inspect other accounts, so no long-lived keys are stored. CI deploys use GitHub OIDC instead of access keys. A trust-policy mismatch here cost me a debugging session, and CloudTrail was what showed the cause.
 
+**No default credentials.**
+A security review of my own work found that the superadmin password and the login-token signing key had built-in defaults, which meant a deployment that forgot to set them was open. I removed both: the superadmin account is now disabled until a password is configured, and a missing signing key gives a random one instead of a published constant. Stored cloud credentials are encrypted at rest and masked in the API, edits keep a secret unless you replace it, and the infrastructure code generates all three values per environment. Each rule has a test, including one that forges a token with the old default key and checks it is rejected.
+
 **Infrastructure as code with cost discipline.**
 The infrastructure lives in its own Terragrunt repo with separate non-prod and prod accounts, per-developer sandboxes, remote state with locking, and a scheduled teardown so a demo environment doesn't keep billing. One command brings the whole stack up or down.
 
@@ -122,8 +125,9 @@ What I would do next, in order. These are real gaps, not wishes.
 - **More automated tests** for the approval gate, role checks and shared state. Coverage today is thin for a system that can change infrastructure.
 
 **Then: hardening**
-- **Credentials handling.** Encrypt stored cloud credentials at rest, mask them in API responses, and move them to a secrets manager.
+- **Authenticate the onboarding API and replace passwordless admin names.** Project setup endpoints should require a signed-in admin, and admin rights should come from real accounts rather than usernames typed at login.
 - **Role model.** Make the superadmin role part of the enforced role set, so the UI and the backend agree.
+- **Secrets manager for project credentials.** Stored credentials are encrypted at rest and never returned by the API. Next step is to keep them in a secrets manager instead of the application database.
 - **Least privilege in CI.** The deploy role currently has broad cluster-admin and should be scoped down to what the pipeline needs.
 - **Highly available Redis** in production, replacing the single node.
 
